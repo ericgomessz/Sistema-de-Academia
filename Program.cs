@@ -11,7 +11,7 @@ bool executando = true;
 
 while (executando)
 {
-    ExibirMenuPrincipal();
+    ExibirMenuAcesso();
     string opcao = Console.ReadLine()?.Trim() ?? "";
 
     try
@@ -19,32 +19,23 @@ while (executando)
         switch (opcao)
         {
             case "1":
-                FluxoCadastrarMembro(service);
+                FluxoLoginMembro(service);
                 break;
             case "2":
-                FluxoCadastrarInstrutor(service);
+                FluxoLoginAdminInstrutor(service);
                 break;
             case "3":
-                FluxoGerenciarPlano(service);
+                FluxoCadastrarMembro(service);
                 break;
             case "4":
-                FluxoMontarTreino(service);
-                break;
-            case "5":
-                FluxoRegistrarAvaliacao(service);
-                break;
-            case "6":
-                FluxoConsultarEvolucaoETreinos(service);
-                break;
-            case "7":
-                FluxoListarUsuarios(service);
+                FluxoCadastrarInstrutor(service);
                 break;
             case "0":
                 executando = false;
                 Console.WriteLine("\nSistema encerrado.");
                 break;
             default:
-                Console.WriteLine("\n[Aviso] Opção inválida. Digite um número entre 0 e 7.");
+                Console.WriteLine("\n[Aviso] Opção inválida. Escolha entre 0 e 4.");
                 break;
         }
     }
@@ -64,28 +55,159 @@ while (executando)
     {
         if (executando)
         {
-            Console.WriteLine("\nPressione ENTER para voltar ao menu...");
+            Console.WriteLine("\nPressione ENTER para continuar...");
             Console.ReadLine();
         }
     }
 }
 
-static void ExibirMenuPrincipal()
+static void ExibirMenuAcesso()
 {
     Console.Clear();
     Console.WriteLine("============================================================");
-    Console.WriteLine("                 SISTEMA DE GESTÃO DE ACADEMIA              ");
+    Console.WriteLine("               NEXUSFIT - ACESSO AO SISTEMA                 ");
     Console.WriteLine("============================================================");
-    Console.WriteLine("1 - Cadastrar Membro");
-    Console.WriteLine("2 - Cadastrar Instrutor");
-    Console.WriteLine("3 - Gerenciar Plano do Membro (Contratar/Renovar/Pagar/Trancar)");
-    Console.WriteLine("4 - Montar Treino para Membro");
-    Console.WriteLine("5 - Registrar Avaliação Física");
-    Console.WriteLine("6 - Consultar Evolução Física, Treinos e Pagamentos");
-    Console.WriteLine("7 - Listar Membros e Instrutores");
+    Console.WriteLine("1 - Entrar como Membro (matrícula pré-teste: MAT001 / MAT002)");
+    Console.WriteLine("2 - Entrar como Admin / Instrutor (senha padrão: 1234)");
+    Console.WriteLine("3 - Cadastrar novo Membro");
+    Console.WriteLine("4 - Cadastrar novo Instrutor");
     Console.WriteLine("0 - Sair");
     Console.WriteLine("============================================================");
     Console.Write("Escolha uma opção: ");
+}
+
+static void FluxoLoginMembro(AcademiaService service)
+{
+    Console.WriteLine("\n--- LOGIN DE MEMBRO ---");
+    string matricula = LerTextoObrigatorio("Informe sua matrícula: ");
+    Membro membro = service.BuscarMembro(matricula);
+
+    bool logado = true;
+    while (logado)
+    {
+        Console.Clear();
+        Console.WriteLine("============================================================");
+        Console.WriteLine($"PAINEL DO MEMBRO - {membro.Nome.ToUpperInvariant()}");
+        Console.WriteLine("============================================================");
+        Console.WriteLine(membro.ExibirResumo());
+        Console.WriteLine("------------------------------------------------------------");
+        Console.WriteLine("1 - Contratar / Renovar / Pagar / Trancar / Cancelar Plano");
+        Console.WriteLine("2 - Consultar Meus Treinos");
+        Console.WriteLine("3 - Consultar Minha Evolução Física e Pagamentos");
+        Console.WriteLine("0 - Sair da conta (Voltar ao menu inicial)");
+        Console.WriteLine("============================================================");
+        Console.Write("Escolha uma opção: ");
+
+        string op = Console.ReadLine()?.Trim() ?? "";
+        try
+        {
+            switch (op)
+            {
+                case "1":
+                    FluxoAcoesPlanoMembro(membro);
+                    break;
+                case "2":
+                    ExibirTreinosMembro(membro);
+                    break;
+                case "3":
+                    ExibirEvolucaoEPagamentosMembro(membro);
+                    break;
+                case "0":
+                    logado = false;
+                    break;
+                default:
+                    Console.WriteLine("\n[Aviso] Opção inválida.");
+                    break;
+            }
+        }
+        catch (AcademiaException ex)
+        {
+            Console.WriteLine($"\n[ERRO] {ex.Message}");
+        }
+
+        if (logado)
+        {
+            Console.WriteLine("\nPressione ENTER para continuar...");
+            Console.ReadLine();
+        }
+    }
+}
+
+static void FluxoLoginAdminInstrutor(AcademiaService service)
+{
+    Console.WriteLine("\n--- LOGIN ADMIN / INSTRUTOR ---");
+    string senha = LerTextoObrigatorio("Senha de acesso: ");
+
+    if (senha != "1234")
+        throw new AcademiaException("Senha de acesso inválida.");
+
+    bool logado = true;
+    while (logado)
+    {
+        Console.Clear();
+        Console.WriteLine("============================================================");
+        Console.WriteLine("            PAINEL ADMINISTRATIVO / INSTRUTOR               ");
+        Console.WriteLine("============================================================");
+        Console.WriteLine("1 - Cadastrar Membro");
+        Console.WriteLine("2 - Cadastrar Instrutor");
+        Console.WriteLine("3 - Gerenciar Plano de um Membro");
+        Console.WriteLine("4 - Montar Treino para Membro");
+        Console.WriteLine("5 - Registrar Avaliação Física");
+        Console.WriteLine("6 - Consultar Evolução, Treinos e Pagamentos de um Membro");
+        Console.WriteLine("7 - Listar Todos os Usuários");
+        Console.WriteLine("0 - Sair da conta (Voltar ao menu inicial)");
+        Console.WriteLine("============================================================");
+        Console.Write("Escolha uma opção: ");
+
+        string op = Console.ReadLine()?.Trim() ?? "";
+        try
+        {
+            switch (op)
+            {
+                case "1":
+                    FluxoCadastrarMembro(service);
+                    break;
+                case "2":
+                    FluxoCadastrarInstrutor(service);
+                    break;
+                case "3":
+                    FluxoGerenciarPlanoPorMatricula(service);
+                    break;
+                case "4":
+                    FluxoMontarTreino(service);
+                    break;
+                case "5":
+                    FluxoRegistrarAvaliacao(service);
+                    break;
+                case "6":
+                    FluxoConsultarPorMatricula(service);
+                    break;
+                case "7":
+                    FluxoListarUsuarios(service);
+                    break;
+                case "0":
+                    logado = false;
+                    break;
+                default:
+                    Console.WriteLine("\n[Aviso] Opção inválida.");
+                    break;
+            }
+        }
+        catch (AcademiaException ex)
+        {
+            Console.WriteLine($"\n[ERRO] {ex.Message}");
+        }
+        catch (FormatException ex)
+        {
+            Console.WriteLine($"\n[ERRO DE FORMATO] {ex.Message}");
+        }
+
+        if (logado)
+        {
+            Console.WriteLine("\nPressione ENTER para continuar...");
+            Console.ReadLine();
+        }
+    }
 }
 
 static void FluxoCadastrarMembro(AcademiaService service)
@@ -113,16 +235,17 @@ static void FluxoCadastrarInstrutor(AcademiaService service)
     Console.WriteLine(instrutor.ExibirResumo());
 }
 
-static void FluxoGerenciarPlano(AcademiaService service)
+static void FluxoGerenciarPlanoPorMatricula(AcademiaService service)
 {
     Console.WriteLine("\n--- GERENCIAR PLANO DO MEMBRO ---");
     string matricula = LerTextoObrigatorio("Informe a matrícula do membro: ");
     Membro membro = service.BuscarMembro(matricula);
+    FluxoAcoesPlanoMembro(membro);
+}
 
-    Console.WriteLine("\nDados atuais:");
-    Console.WriteLine(membro.ExibirResumo());
-
-    Console.WriteLine("\nAções disponíveis:");
+static void FluxoAcoesPlanoMembro(Membro membro)
+{
+    Console.WriteLine("\nAções disponíveis para o plano:");
     Console.WriteLine("1 - Contratar novo plano");
     Console.WriteLine("2 - Renovar plano atual");
     Console.WriteLine("3 - Pagar mensalidade pendente");
@@ -181,7 +304,7 @@ static void FluxoGerenciarPlano(AcademiaService service)
             throw new AcademiaException("Ação inválida.");
     }
 
-    Console.WriteLine(membro.ExibirResumo());
+    Console.WriteLine("\n" + membro.ExibirResumo());
 }
 
 static void FluxoMontarTreino(AcademiaService service)
@@ -200,7 +323,7 @@ static void FluxoMontarTreino(AcademiaService service)
     string matricula = LerTextoObrigatorio("Matrícula do membro: ");
     Membro membro = service.BuscarMembro(matricula);
 
-    string nomeTreino = LerTextoObrigatorio("Nome da ficha de treino (ex.: Treino A - Superiores): ");
+    string nomeTreino = LerTextoObrigatorio("Nome da ficha de treino (ex.: Treino A): ");
     int qtdExercicios = LerInteiro("Quantos exercícios deseja adicionar? ");
 
     if (qtdExercicios <= 0)
@@ -261,14 +384,41 @@ static void FluxoRegistrarAvaliacao(AcademiaService service)
     Console.WriteLine(avaliacao.Resumo());
 }
 
-static void FluxoConsultarEvolucaoETreinos(AcademiaService service)
+static void FluxoConsultarPorMatricula(AcademiaService service)
 {
     Console.WriteLine("\n--- CONSULTA DE EVOLUÇÃO, TREINOS E PAGAMENTOS ---");
     string matricula = LerTextoObrigatorio("Matrícula do membro: ");
     Membro membro = service.BuscarMembro(matricula);
 
     Console.WriteLine("\n" + membro.ExibirResumo());
+    ExibirTreinosMembro(membro);
+    ExibirEvolucaoEPagamentosMembro(membro);
+}
 
+static void ExibirTreinosMembro(Membro membro)
+{
+    Console.WriteLine("\n>> FICHAS DE TREINO:");
+    List<Treino> treinos = membro.ObterTreinos();
+    if (treinos.Count == 0)
+    {
+        Console.WriteLine("   Nenhum treino cadastrado.");
+        return;
+    }
+
+    for (int i = 0; i < treinos.Count; i++)
+    {
+        Treino t = treinos[i];
+        Console.WriteLine($"   * {t.Nome} (Criado em {t.DataCriacao:dd/MM/yyyy} por {t.NomeInstrutor})");
+        List<Exercicio> exs = t.ObterExercicios();
+        for (int j = 0; j < exs.Count; j++)
+        {
+            Console.WriteLine($"      - {exs[j].Descrever()}");
+        }
+    }
+}
+
+static void ExibirEvolucaoEPagamentosMembro(Membro membro)
+{
     Console.WriteLine("\n>> HISTÓRICO DE AVALIAÇÕES FÍSICAS (EVOLUÇÃO):");
     List<AvaliacaoFisica> avaliacoes = membro.ObterAvaliacoes();
     if (avaliacoes.Count == 0)
@@ -286,26 +436,6 @@ static void FluxoConsultarEvolucaoETreinos(AcademiaService service)
         {
             decimal diferencaPeso = avaliacoes[avaliacoes.Count - 1].PesoKg - avaliacoes[0].PesoKg;
             Console.WriteLine($"   Variação de peso (primeira vs última avaliação): {diferencaPeso:+0.0;-0.0;0.0} kg");
-        }
-    }
-
-    Console.WriteLine("\n>> FICHAS DE TREINO:");
-    List<Treino> treinos = membro.ObterTreinos();
-    if (treinos.Count == 0)
-    {
-        Console.WriteLine("   Nenhum treino cadastrado.");
-    }
-    else
-    {
-        for (int i = 0; i < treinos.Count; i++)
-        {
-            Treino t = treinos[i];
-            Console.WriteLine($"   * {t.Nome} (Criado em {t.DataCriacao:dd/MM/yyyy} por {t.NomeInstrutor})");
-            List<Exercicio> exs = t.ObterExercicios();
-            for (int j = 0; j < exs.Count; j++)
-            {
-                Console.WriteLine($"      - {exs[j].Descrever()}");
-            }
         }
     }
 
