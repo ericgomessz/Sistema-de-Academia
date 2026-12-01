@@ -1,61 +1,47 @@
-# 1. Apresentação do Sistema
+# NexusFit — Especificação Funcional e Regras de Negócio
 
-## 1.1. O que o sistema faz?
+## 1. Apresentação do Sistema
 
-O NexusFit automatiza e centraliza a gestão operacional de uma academia. Ele cobre o ciclo de vida do membro: cadastro, contratação e renovação de plano, controle de pagamentos e status de matrícula, montagem de treinos, registro de avaliações físicas e acompanhamento da evolução.
+### 1.1. O que o sistema faz?
+O **NexusFit** organiza e centraliza a gestão operacional de uma academia no console. Ele cobre o ciclo de vida do membro: cadastro, contratação e renovação de plano, pagamento de mensalidade e acompanhamento da situação da matrícula, montagem de treinos, registro de avaliações físicas e consulta da evolução.
 
-## 1.2. Para quem serve?
-
-O sistema possui um **módulo de autenticação unificado** que atende três perfis:
+### 1.2. Para quem serve?
+O sistema possui autenticação no console direcionando para o painel de cada perfil cadastrado:
 
 | Perfil | O que pode fazer |
-|---|---|
-| 👤 **Membro (Aluno)** | Fazer login, contratar/renovar/alterar plano, solicitar cancelamento ou trancamento (quando o plano permitir), consultar pagamentos e status da matrícula, visualizar seus treinos e consultar sua evolução física. |
-| 👨‍💼 **Funcionário** | Cadastrar membros, consultar dados cadastrais e pendências (ativo/inativo), efetuar cobranças e cancelar matrículas. |
-| 🧑‍🏫 **Instrutor** (especialização de Funcionário) | Tudo o que o Funcionário faz, além de montar treinos e registrar avaliações físicas. |
+| :--- | :--- |
+| **Membro** | Fazer login, contratar/renovar plano, trancar ou cancelar plano (quando permitido), pagar mensalidade pendente, consultar pagamentos e situação da matrícula, visualizar seus treinos e consultar sua evolução física. |
+| **Instrutor** | Fazer login, cadastrar membros e instrutores, listar membros, montar treinos para membros, registrar avaliações físicas e consultar a evolução de um membro. |
 
-## 1.3. Principais Funcionalidades
-
-- 🔐 **Autenticação e cadastro:** login unificado que direciona o usuário ao painel do seu perfil; cadastro de membros e instrutores.
-- 📆 **Planos por duração (Mensal, Trimestral, Anual):** cada plano calcula sua mensalidade e define se permite trancamento.
-- 🥇 **Categorias de benefício (Prata, Ouro, Diamante):** definem dias de acesso, aulas e benefícios extras.
-- 💳 **Controle financeiro:** registro de pagamentos, pendências e status de atividade do membro.
-- 📋 **Treinos:** montados por um instrutor, compostos por exercícios aeróbicos e de musculação.
-- 📏 **Avaliações físicas:** registro de data, peso e medidas, com consulta da evolução ao longo do tempo.
+### 1.3. Principais Funcionalidades
+* **Autenticação e cadastro:** login no console com validação de senha via hash SHA-256, direcionando ao menu de `Membro` ou `Instrutor`, além do cadastro de novos membros e instrutores.
+* **Planos por duração (`PlanoMensal`, `PlanoTrimestral`, `PlanoAnual`):** cada subclasse herda de `Plano`, calcula a mensalidade considerando fidelidade e define se permite trancamento.
+* **Controle financeiro e de matrícula:** geração de fatura na contratação e renovação, baixa de mensalidade pendente, bloqueio de trancamento quando não permitido ou quando há pendência, e cálculo da situação do membro (`Sem plano`, `Trancado`, `Pendente de pagamento` ou `Ativo`).
+* **Treinos:** montados por um `Instrutor` para um `Membro`, compostos por exercícios (`Aerobico` e `Musculacao`) exibidos via polimorfismo.
+* **Avaliações físicas e evolução:** registro de data, peso (`PesoKg`), cintura (`CinturaCm`) e braço (`BracoCm`) por um `Instrutor`, com consulta histórica da evolução do membro.
+* **Demonstração de POO no menu:** opção dedicada no menu principal para exibir na prática os 4 pilares (Abstração, Herança, Polimorfismo e Encapsulamento) e exceções tratadas.
 
 ---
 
-# 2. Regras de Negócio
+## 2. Regras de Negócio
 
 | Código | Regra |
-|---|---|
-| RN01 | Cada membro possui **um único plano ativo por vez**. |
-| RN02 | A **mensalidade varia com o plano** (duração + categoria) **e com o tempo de fidelidade** do membro. |
-| RN03 | O **treino é montado por um instrutor**. |
-| RN04 | A **avaliação física registra data, peso e medidas**. |
-| RN05 | O acesso do membro é liberado ou restringido conforme seu **status** (ativo/inativo) e suas pendências financeiras. |
-| RN06 | Apenas planos que **permitem trancamento** aceitam essa solicitação. |
+| :--- | :--- |
+| **RN01** | Cada membro possui apenas um plano ativo por vez (`ContratarPlano` bloqueia se já houver plano ativo; é preciso cancelar ou renovar conforme a regra). |
+| **RN02** | A mensalidade varia conforme o plano (`PlanoMensal`, `PlanoTrimestral`, `PlanoAnual`) e o tempo de fidelidade do membro (`_mesesFidelidade`, com desconto de 3% por ano completo limitado a 15%). |
+| **RN03** | O treino é montado por um `Instrutor` e exige ao menos um exercício válido. |
+| **RN04** | A avaliação física registra data, peso e medidas (`CinturaCm` e `BracoCm`), exigindo valores positivos. |
+| **RN05** | A situação do membro reflete se há plano ativo, se o plano está trancado e se existem pagamentos pendentes (`TemPendencia`), bloqueando operações como renovar ou trancar quando houver pendência. |
+| **RN06** | Apenas planos com `PermiteTrancamento() == true` (`PlanoTrimestral` e `PlanoAnual`) aceitam trancamento; `PlanoMensal` lança `RegraNegocioException`. |
 
-## 2.1. Categorias de benefício
+### 2.1. Planos por duração
 
-| Categoria | Benefícios |
-|---|---|
-| 💎 **Diamante** | Acesso 7 dias por semana, aulas de bicicleta, aulas de box e direito a levar 3 amigos por mês. |
-| 🥇 **Ouro** | Acesso 7 dias por semana, aulas de bicicleta e aulas de box. |
-| 🥈 **Prata (Básico)** | Acesso 5 dias por semana e 1 aula por mês de livre escolha. |
+| Plano | Duração | Regra de valor (`CalcularMensalidade`) | Permite trancamento? |
+| :--- | :--- | :--- | :--- |
+| **PlanoMensal** | 1 mês | Valor base (`120m`) ajustado pelo desconto de fidelidade | Não (`false`) |
+| **PlanoTrimestral** | 3 meses | Valor base com desconto trimestral (`0.90m`) e desconto de fidelidade | Sim (`true`) |
+| **PlanoAnual** | 12 meses | Valor base com desconto anual (`0.80m`) e desconto de fidelidade | Sim (`true`) |
 
-## 2.2. Planos por duração (proposta de regra, ajustável)
+Fórmula aplicada nos planos:
 
-| Plano | Desconto sobre o valor base | Permite trancamento? |
-|---|---|---|
-| **Mensal** | Nenhum | Não |
-| **Trimestral** | Desconto de contratação trimestral | Sim |
-| **Anual** | Maior desconto de contratação | Sim |
-
-> Os percentuais exatos (desconto por duração e por fidelidade) são parâmetros do projeto, definidos em um único ponto de configuração no código.
-
-**Cálculo da mensalidade:**
-
-```
-mensalidade = valorBase(categoria) × (1 − descontoDuração) × (1 − descontoFidelidade(mesesDeFidelidade))
-```
+$$\text{mensalidade} = \text{ValorBase} \times \text{fatorPlano} \times (1 - \text{descontoFidelidade}(\text{mesesFidelidade}))$$
