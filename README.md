@@ -21,7 +21,7 @@ Neste projeto iremos desenvolver um sistemas para usuários de uma academia, con
 <li><a href="Modelagem.md"> Modelagem dos processos de negócios</a></li>
 <li><a href="Prototipo.md"> Projeto de interface</a></li>
 <li><a href="Comportamento.md"> Comportamento</a></li>
-<li><a href="Program.cs">Código</a></li>
+<li><a href="models">Código</a></li>
 
 ## Instruções de utilização.
 
