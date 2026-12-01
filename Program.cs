@@ -14,7 +14,6 @@ while (executando)
     ExibirMenuPrincipal();
     string opcao = Console.ReadLine()?.Trim() ?? "";
 
-    // [TRATAMENTO DE EXCEÇÕES]
     try
     {
         switch (opcao)
@@ -26,7 +25,7 @@ while (executando)
                 FluxoCadastrarInstrutor(service);
                 break;
             case "3":
-                FluxoContratarOuGerenciarPlano(service);
+                FluxoGerenciarPlano(service);
                 break;
             case "4":
                 FluxoMontarTreino(service);
@@ -40,21 +39,18 @@ while (executando)
             case "7":
                 FluxoListarUsuarios(service);
                 break;
-            case "8":
-                FluxoDemonstrarPilaresEErros();
-                break;
             case "0":
                 executando = false;
-                Console.WriteLine("\nSistema encerrado com sucesso.");
+                Console.WriteLine("\nSistema encerrado.");
                 break;
             default:
-                Console.WriteLine("\n[Aviso] Opção inválida. Escolha um número entre 0 e 8.");
+                Console.WriteLine("\n[Aviso] Opção inválida. Digite um número entre 0 e 7.");
                 break;
         }
     }
     catch (AcademiaException ex)
     {
-        Console.WriteLine($"\n[ERRO DE REGRA DE NEGÓCIO] {ex.Message}");
+        Console.WriteLine($"\n[ERRO] {ex.Message}");
     }
     catch (FormatException ex)
     {
@@ -78,16 +74,15 @@ static void ExibirMenuPrincipal()
 {
     Console.Clear();
     Console.WriteLine("============================================================");
-    Console.WriteLine("           SISTEMA DE GESTÃO DE ACADEMIA - POO C#           ");
+    Console.WriteLine("                 SISTEMA DE GESTÃO DE ACADEMIA              ");
     Console.WriteLine("============================================================");
     Console.WriteLine("1 - Cadastrar Membro");
     Console.WriteLine("2 - Cadastrar Instrutor");
     Console.WriteLine("3 - Gerenciar Plano do Membro (Contratar/Renovar/Pagar/Trancar)");
-    Console.WriteLine("4 - Montar Treino para Membro (via Instrutor)");
-    Console.WriteLine("5 - Registrar Avaliação Física (via Instrutor)");
-    Console.WriteLine("6 - Consultar Evolução Física, Treinos e Pagamentos do Membro");
-    Console.WriteLine("7 - Listar Todos os Usuários (Polimorfismo)");
-    Console.WriteLine("8 - Demonstração Rápida dos 4 Pilares + Tratamento de Erros");
+    Console.WriteLine("4 - Montar Treino para Membro");
+    Console.WriteLine("5 - Registrar Avaliação Física");
+    Console.WriteLine("6 - Consultar Evolução Física, Treinos e Pagamentos");
+    Console.WriteLine("7 - Listar Membros e Instrutores");
     Console.WriteLine("0 - Sair");
     Console.WriteLine("============================================================");
     Console.Write("Escolha uma opção: ");
@@ -118,10 +113,10 @@ static void FluxoCadastrarInstrutor(AcademiaService service)
     Console.WriteLine(instrutor.ExibirResumo());
 }
 
-static void FluxoContratarOuGerenciarPlano(AcademiaService service)
+static void FluxoGerenciarPlano(AcademiaService service)
 {
     Console.WriteLine("\n--- GERENCIAR PLANO DO MEMBRO ---");
-    string matricula = LerTextoObrigatorio("Informe a matrícula do membro (ex.: MAT001): ");
+    string matricula = LerTextoObrigatorio("Informe a matrícula do membro: ");
     Membro membro = service.BuscarMembro(matricula);
 
     Console.WriteLine("\nDados atuais:");
@@ -129,7 +124,7 @@ static void FluxoContratarOuGerenciarPlano(AcademiaService service)
 
     Console.WriteLine("\nAções disponíveis:");
     Console.WriteLine("1 - Contratar novo plano");
-    Console.WriteLine("2 - Renovar plano atual (aumenta fidelidade e aplica desconto)");
+    Console.WriteLine("2 - Renovar plano atual");
     Console.WriteLine("3 - Pagar mensalidade pendente");
     Console.WriteLine("4 - Trancar plano");
     Console.WriteLine("5 - Destrancar plano");
@@ -159,7 +154,7 @@ static void FluxoContratarOuGerenciarPlano(AcademiaService service)
 
         case 2:
             membro.RenovarPlano();
-            Console.WriteLine("\n[Sucesso] Plano renovado! Fidelidade atualizada.");
+            Console.WriteLine("\n[Sucesso] Plano renovado e fidelidade atualizada!");
             break;
 
         case 3:
@@ -331,50 +326,13 @@ static void FluxoConsultarEvolucaoETreinos(AcademiaService service)
 
 static void FluxoListarUsuarios(AcademiaService service)
 {
-    Console.WriteLine("\n--- TODOS OS USUÁRIOS (POLIMORFISMO EM Usuario.ExibirResumo) ---");
+    Console.WriteLine("\n--- MEMBROS E INSTRUTORES CADASTRADOS ---");
     List<Usuario> usuarios = service.ListarTodosUsuarios();
     for (int i = 0; i < usuarios.Count; i++)
     {
         Console.WriteLine(usuarios[i].ExibirResumo());
     }
 }
-
-static void FluxoDemonstrarPilaresEErros()
-{
-    Console.WriteLine("\n=== DEMONSTRAÇÃO PRÁTICA DOS 4 PILARES E EXCEÇÕES ===");
-
-    Console.WriteLine("\n1) POLIMORFISMO NOS PLANOS (mesmo método CalcularMensalidade com 24 meses de fidelidade):");
-    List<Plano> planos = new List<Plano> { new PlanoMensal(), new PlanoTrimestral(), new PlanoAnual() };
-    for (int i = 0; i < planos.Count; i++)
-    {
-        Console.WriteLine($"   - {planos[i].Resumo(24)}");
-    }
-
-    Console.WriteLine("\n2) POLIMORFISMO NOS EXERCÍCIOS (mesmo método Descrever):");
-    List<Exercicio> exercicios = new List<Exercicio>
-    {
-        new Musculacao("Supino Reto", 4, 10, 45.0m),
-        new Aerobico("Esteira Ergométrica", 30)
-    };
-    for (int i = 0; i < exercicios.Count; i++)
-    {
-        Console.WriteLine($"   - {exercicios[i].Descrever()}");
-    }
-
-    Console.WriteLine("\n3) ENCAPSULAMENTO + TRATAMENTO DE EXCEÇÕES:");
-    try
-    {
-        Membro m = new Membro(99, "Teste", "12345678901", "MAT999");
-        m.ContratarPlano(new PlanoMensal());
-        m.TrancarPlano(); // Deve lançar AcademiaException porque PlanoMensal não permite trancar
-    }
-    catch (AcademiaException ex)
-    {
-        Console.WriteLine($"   - Exceção capturada com sucesso: {ex.Message}");
-    }
-}
-
-// ================= MÉTODOS DE LEITURA SEGURA =================
 
 static string LerTextoObrigatorio(string mensagem)
 {
