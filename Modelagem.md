@@ -126,6 +126,9 @@ classDiagram
     Instrutor "1" --> "*" AvaliacaoFisica : registra
     Treino "1" *-- "*" Exercicio
     NexusFitSystem "1" --> "*" Usuario : gerencia
+```
+
+    
 
     ## 2. Classes e Responsabilidades
 
