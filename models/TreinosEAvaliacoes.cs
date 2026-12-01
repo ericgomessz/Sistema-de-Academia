@@ -1,137 +1,109 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
+namespace NexusFit;
 
-namespace NexusFit.Models
+// ABSTRAÇÃO: Exercicio é abstrata; cada tipo descreve a si mesmo.
+public abstract class Exercicio
 {
-    public abstract class Exercicio
+    private readonly string _nome; // ENCAPSULAMENTO: campo privado
+
+    protected Exercicio(string nome)
     {
-        private readonly string _nome;
+        if (string.IsNullOrWhiteSpace(nome))
+            throw new RegraNegocioException("Nome do exercício é obrigatório.");
 
-        protected Exercicio(string nome)
-        {
-            if (string.IsNullOrWhiteSpace(nome))
-                throw new RegraNegocioException("Nome do exercício é obrigatório.");
-            _nome = nome.Trim();
-        }
-
-        public string Nome => _nome;
-        public abstract string Descrever();
+        _nome = nome.Trim();
     }
 
-    public class Aerobico : Exercicio
+    public string Nome => _nome;
+
+    // POLIMORFISMO: cada subclasse implementa à sua maneira.
+    public abstract string Descrever();
+}
+
+// HERANÇA: Aerobico e Musculacao herdam de Exercicio.
+public class Aerobico : Exercicio
+{
+    public Aerobico(string nome, int minutos) : base(nome)
     {
-        public Aerobico(string nome, int duracaoMinutos, string intensidade) : base(nome)
-        {
-            if (duracaoMinutos <= 0)
-                throw new RegraNegocioException("Duração deve ser maior que zero minutos.");
-            if (string.IsNullOrWhiteSpace(intensidade))
-                throw new RegraNegocioException("Intensidade é obrigatória.");
+        if (minutos <= 0)
+            throw new RegraNegocioException("A duração deve ser maior que zero.");
 
-            DuracaoMinutos = duracaoMinutos;
-            Intensidade = intensidade.Trim();
-        }
-
-        public int DuracaoMinutos { get; }
-        public string Intensidade { get; }
-
-        public override string Descrever() =>
-            $"[Aeróbico] {Nome}: {DuracaoMinutos} min, intensidade {Intensidade}";
+        Minutos = minutos;
     }
 
-    public class Musculacao : Exercicio
+    public int Minutos { get; }
+
+    public override string Descrever() => $"[Aeróbico] {Nome}: {Minutos} min";
+}
+
+public class Musculacao : Exercicio
+{
+    public Musculacao(string nome, int series, int repeticoes, decimal cargaKg) : base(nome)
     {
-        public Musculacao(string nome, int series, int repeticoes, decimal carga) : base(nome)
-        {
-            if (series <= 0 || repeticoes <= 0)
-                throw new RegraNegocioException("Séries e repetições devem ser maiores que zero.");
-            if (carga < 0)
-                throw new RegraNegocioException("Carga não pode ser negativa.");
+        if (series <= 0 || repeticoes <= 0)
+            throw new RegraNegocioException("Séries e repetições devem ser maiores que zero.");
+        if (cargaKg < 0)
+            throw new RegraNegocioException("A carga não pode ser negativa.");
 
-            Series = series;
-            Repeticoes = repeticoes;
-            Carga = carga;
-        }
-
-        public int Series { get; }
-        public int Repeticoes { get; }
-        public decimal Carga { get; }
-
-        public override string Descrever() =>
-            $"[Musculação] {Nome}: {Series}x{Repeticoes}, {Carga.ToString("0.#", CultureInfo.InvariantCulture)} kg";
+        Series = series;
+        Repeticoes = repeticoes;
+        CargaKg = cargaKg;
     }
 
-    public class Treino
+    public int Series { get; }
+    public int Repeticoes { get; }
+    public decimal CargaKg { get; }
+
+    public override string Descrever() =>
+        $"[Musculação] {Nome}: {Series}x{Repeticoes} com {CargaKg:0.#} kg";
+}
+
+public class Treino
+{
+    private readonly List<Exercicio> _exercicios = new();
+
+    public Treino(string nome, Instrutor instrutor)
     {
-        private readonly List<Exercicio> _exercicios = new();
+        if (string.IsNullOrWhiteSpace(nome))
+            throw new RegraNegocioException("Nome do treino é obrigatório.");
 
-        public Treino(string nome, Instrutor instrutorResponsavel)
-        {
-            if (string.IsNullOrWhiteSpace(nome))
-                throw new RegraNegocioException("Nome do treino é obrigatório.");
-            if (instrutorResponsavel == null)
-                throw new RegraNegocioException("Treino deve ter um instrutor responsável.");
-
-            Nome = nome.Trim();
-            InstrutorResponsavel = instrutorResponsavel;
-            DataCriacao = DateTime.Today;
-        }
-
-        public string Nome { get; }
-        public DateTime DataCriacao { get; }
-        public Instrutor InstrutorResponsavel { get; }
-        public IReadOnlyList<Exercicio> Exercicios => _exercicios.AsReadOnly();
-
-        public void AdicionarExercicio(Exercicio exercicio)
-        {
-            if (exercicio == null)
-                throw new RegraNegocioException("Exercício não pode ser nulo.");
-            _exercicios.Add(exercicio);
-        }
+        Nome = nome.Trim();
+        Instrutor = instrutor;
+        DataCriacao = DateTime.Today;
     }
 
-    public sealed class MedidasCorporais
+    public string Nome { get; }
+    public Instrutor Instrutor { get; }
+    public DateTime DataCriacao { get; }
+
+    // Lista somente leitura: ninguém de fora consegue adicionar/remover direto.
+    public IReadOnlyList<Exercicio> Exercicios => _exercicios;
+
+    public void AdicionarExercicio(Exercicio exercicio)
     {
-        public MedidasCorporais(decimal cinturaCm, decimal quadrilCm, decimal toraxCm, decimal bracoCm)
-        {
-            if (cinturaCm <= 0 || quadrilCm <= 0 || toraxCm <= 0 || bracoCm <= 0)
-                throw new RegraNegocioException("Todas as medidas corporais devem ser maiores que zero.");
+        if (exercicio == null)
+            throw new RegraNegocioException("Exercício inválido.");
 
-            CinturaCm = cinturaCm;
-            QuadrilCm = quadrilCm;
-            ToraxCm = toraxCm;
-            BracoCm = bracoCm;
-        }
+        _exercicios.Add(exercicio);
+    }
+}
 
-        public decimal CinturaCm { get; }
-        public decimal QuadrilCm { get; }
-        public decimal ToraxCm { get; }
-        public decimal BracoCm { get; }
+public class AvaliacaoFisica
+{
+    public AvaliacaoFisica(DateTime data, decimal pesoKg, decimal cinturaCm, decimal bracoCm, Instrutor instrutor)
+    {
+        if (pesoKg <= 0 || cinturaCm <= 0 || bracoCm <= 0)
+            throw new RegraNegocioException("Peso e medidas devem ser maiores que zero.");
 
-        public override string ToString() =>
-            $"Cintura: {CinturaCm:F1}cm | Quadril: {QuadrilCm:F1}cm | Tórax: {ToraxCm:F1}cm | Braço: {BracoCm:F1}cm";
+        Data = data;
+        PesoKg = pesoKg;
+        CinturaCm = cinturaCm;
+        BracoCm = bracoCm;
+        Instrutor = instrutor;
     }
 
-    public class AvaliacaoFisica
-    {
-        public AvaliacaoFisica(DateTime data, decimal peso, MedidasCorporais medidas, Instrutor instrutor)
-        {
-            if (peso <= 0)
-                throw new RegraNegocioException("Peso deve ser maior que zero.");
-            if (medidas == null)
-                throw new RegraNegocioException("Medidas corporais são obrigatórias.");
-            if (instrutor == null)
-                throw new RegraNegocioException("Instrutor é obrigatório.");
-
-            Data = data;
-            Peso = peso;
-            Medidas = medidas;
-            Instrutor = instrutor;
-        }
-
-        public DateTime Data { get; }
-        public decimal Peso { get; }
-        public MedidasCorporais Medidas { get; }
-        public Instrutor Instrutor { get; }
-    }
+    public DateTime Data { get; }
+    public decimal PesoKg { get; }
+    public decimal CinturaCm { get; }
+    public decimal BracoCm { get; }
+    public Instrutor Instrutor { get; }
 }
