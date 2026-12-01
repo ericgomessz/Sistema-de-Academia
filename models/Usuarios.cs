@@ -86,7 +86,20 @@ public class Membro : Usuario
     public IReadOnlyList<Treino> Treinos => _treinos;
     public IReadOnlyList<AvaliacaoFisica> Avaliacoes => _avaliacoes;
 
-    public bool TemPendencia => _pagamentos.Any(p => !p.Pago);
+    public bool TemPendencia
+    {
+        get
+        {
+            foreach (Pagamento pagamento in _pagamentos)
+            {
+                if (!pagamento.Pago)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
 
     public string Situacao =>
         PlanoAtivo == null ? "Sem plano" :
@@ -120,8 +133,18 @@ public class Membro : Usuario
 
     public void PagarMensalidade()
     {
-        var pendente = _pagamentos.FirstOrDefault(p => !p.Pago)
-            ?? throw new RegraNegocioException("Não há mensalidade pendente.");
+        Pagamento? pendente = null;
+        foreach (Pagamento pagamento in _pagamentos)
+        {
+            if (!pagamento.Pago)
+            {
+                pendente = pagamento;
+                break;
+            }
+        }
+
+        if (pendente == null)
+            throw new RegraNegocioException("Não há mensalidade pendente.");
 
         pendente.MarcarComoPago();
     }
