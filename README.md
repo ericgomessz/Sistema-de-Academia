@@ -33,19 +33,8 @@ Neste projeto iremos desenvolver um sistemas para usuários de uma academia, con
 
 ### Passo a passo no terminal
 
- **Clone o repositório:**
+Crie a pasta SistemaAcademia e salve os arquivos conforme a árvore mostrada acima.
 
-   git clone [https://github.com/ogomesz/Sistema-de-Academia.git](https://github.com/ogomesz/Sistema-de-Academia.git)
-   cd Sistema-de-Academia
+Abra o terminal na pasta SistemaAcademia e execute:
 
-   dotnet run
-
- ## 🔑 Contas de Teste (Dados Iniciais)
-
-O sistema inicia com três perfis pré-cadastrados para facilitar os testes e a apresentação:
-
-| Perfil | E-mail | Senha | Permissões no Painel |
-| :--- | :--- | :--- | :--- |
-| **Administrador (Funcionário)** | `admin@nexusfit.com` | `admin123` | Cadastrar membros, consultar dados e pendências (`ATIVO`/`INATIVO`), efetuar cobranças e cancelar matrículas. |
-| **Instrutor** | `instrutor@nexusfit.com` | `treino123` | Todas as funções de funcionário + montar treinos e registrar avaliações físicas. |
-| **Membro (Aluno)** | `lucas@email.com` | `aluno123` | Contratar/renovar/alterar plano, solicitar trancamento, consultar pagamentos, ver treinos e acompanhar evolução física. |
+dotnet run
