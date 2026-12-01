@@ -28,7 +28,7 @@ Neste projeto iremos desenvolver um sistemas para usuários de uma academia, con
 ## 🚀 Como Executar o Projeto
 
 ### Pré-requisitos
-* [.NET SDK](https://dotnet.microsoft.com/download) instalado (versão 8.0 ou superior).
+* [.NET SDK](https://dotnet.microsoft.com/download) instalado (versão 10.0).
 * Terminal (Bash, PowerShell, CMD ou terminal integrado do VS Code).
 
 ### Passo a passo no terminal
