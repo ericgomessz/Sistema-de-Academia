@@ -1,6 +1,6 @@
 # Modelagem do Sistema (UML)
 
-Estrutura estática do NexusFit sob a ótica da Orientação a Objetos, com um módulo de autenticação unificado para **Membros** e **Funcionários/Instrutores**.
+Estrutura estática do NexusFit sob a ótica da Orientação a Objetos, com autenticação na consola para **Membros** e **Instrutores**.
 
 ## 1. Diagrama de Classes
 
@@ -8,87 +8,116 @@ Estrutura estática do NexusFit sob a ótica da Orientação a Objetos, com um m
 classDiagram
     class Usuario {
         <<abstract>>
+        -string _nome
+        -string _email
+        -string _senhaHash
         +string Nome
         +string Email
-        -string Cpf
-        -string SenhaHash
+        +string Perfil*
+        +DefinirSenha(senha)
         +Autenticar(senha) bool
+        +Descrever() string
     }
     class Membro {
+        -List~Pagamento~ _pagamentos
+        -List~Treino~ _treinos
+        -List~AvaliacaoFisica~ _avaliacoes
+        -int _mesesFidelidade
         +string Matricula
-        +StatusMatricula Status
-        +DateTime DataAdesao
+        +Plano PlanoAtivo
+        +bool Trancado
+        +bool TemPendencia
+        +string Situacao
         +ContratarPlano(plano)
         +RenovarPlano()
-        +AlterarPlano(plano)
-        +SolicitarTrancamento()
+        +PagarMensalidade()
+        +TrancarPlano()
         +CancelarPlano()
-        +ConsultarPagamentos()
-        +ConsultarEvolucao()
-    }
-    class Funcionario {
-        +ConsultarPendencias()
-        +EfetuarCobranca(membro)
-        +CancelarMatricula(membro)
+        +Descrever() string
     }
     class Instrutor {
-        +MontarTreino(membro)
-        +RegistrarAvaliacao(membro)
+        +string Perfil
+        +MontarTreino(membro, nomeTreino, exercicios) Treino
+        +RegistrarAvaliacao(membro, pesoKg, cinturaCm, bracoCm) AvaliacaoFisica
     }
     class Plano {
         <<abstract>>
-        +Categoria Categoria
+        #decimal ValorBase
+        +string Nome
+        +int DuracaoMeses
         +CalcularMensalidade(mesesFidelidade)* decimal
         +PermiteTrancamento()* bool
+        #DescontoFidelidade(meses) decimal
+        +Descrever() string
     }
-    class PlanoMensal
-    class PlanoTrimestral
-    class PlanoAnual
-    class Categoria {
-        <<enumeration>>
-        Prata
-        Ouro
-        Diamante
+    class PlanoMensal {
+        +CalcularMensalidade(mesesFidelidade) decimal
+        +PermiteTrancamento() bool
+    }
+    class PlanoTrimestral {
+        +CalcularMensalidade(mesesFidelidade) decimal
+        +PermiteTrancamento() bool
+    }
+    class PlanoAnual {
+        +CalcularMensalidade(mesesFidelidade) decimal
+        +PermiteTrancamento() bool
     }
     class Exercicio {
         <<abstract>>
+        -string _nome
         +string Nome
         +Descrever()* string
     }
     class Aerobico {
-        +int DuracaoMinutos
-        +string Intensidade
+        +int Minutos
+        +Descrever() string
     }
     class Musculacao {
         +int Series
         +int Repeticoes
-        +decimal Carga
+        +decimal CargaKg
+        +Descrever() string
     }
     class Treino {
+        -List~Exercicio~ _exercicios
         +string Nome
+        +Instrutor Instrutor
         +DateTime DataCriacao
+        +IReadOnlyList~Exercicio~ Exercicios
         +AdicionarExercicio(exercicio)
     }
     class AvaliacaoFisica {
         +DateTime Data
-        +decimal Peso
-        +Medidas Medidas
+        +decimal PesoKg
+        +decimal CinturaCm
+        +decimal BracoCm
+        +Instrutor Instrutor
     }
     class Pagamento {
         +decimal Valor
         +DateTime Vencimento
         +bool Pago
+        +MarcarComoPago()
+    }
+    class NexusFitSystem {
+        -List~Usuario~ _usuarios
+        +ObterMembros() List~Membro~
+        +Autenticar(email, senha) Usuario
+        +Adicionar(novo)
+        +BuscarMembro(matricula) Membro
+    }
+    class RegraNegocioException {
+        +RegraNegocioException(mensagem)
     }
 
+    Exception <|-- RegraNegocioException
     Usuario <|-- Membro
-    Usuario <|-- Funcionario
-    Funcionario <|-- Instrutor
+    Usuario <|-- Instrutor
     Plano <|-- PlanoMensal
     Plano <|-- PlanoTrimestral
     Plano <|-- PlanoAnual
     Exercicio <|-- Aerobico
     Exercicio <|-- Musculacao
-    Plano --> Categoria
     Membro "1" --> "0..1" Plano : plano ativo
     Membro "1" --> "*" Pagamento
     Membro "1" --> "*" Treino
@@ -96,65 +125,71 @@ classDiagram
     Instrutor "1" --> "*" Treino : monta
     Instrutor "1" --> "*" AvaliacaoFisica : registra
     Treino "1" *-- "*" Exercicio
-```
+    NexusFitSystem "1" --> "*" Usuario : gerencia
 
-## 2. Classes e Responsabilidades
+    ## 2. Classes e Responsabilidades
 
 | Classe | Tipo | Responsabilidade |
-|---|---|---|
-| **Usuario** | Abstrata | Atributos de autenticação (Nome, Email, Cpf, Senha) e o método comum de login. |
-| **Membro** | Herda de Usuario | Aluno da academia. Possui matrícula, status e data de adesão. Contrata, renova, altera, tranca e cancela plano; consulta pagamentos, treinos e evolução. |
-| **Funcionario** | Herda de Usuario | Equipe de gestão. Consulta pendências, efetua cobranças e cancela matrículas. |
-| **Instrutor** | Herda de Funcionario | Monta treinos e registra avaliações físicas. |
-| **Plano** | Abstrata | Base dos planos. Define `CalcularMensalidade()` e `PermiteTrancamento()` e carrega a `Categoria` de benefícios. |
-| **PlanoMensal / PlanoTrimestral / PlanoAnual** | Concretas | Implementam as regras de mensalidade e trancamento de cada duração. |
-| **Categoria** | Enum | Prata, Ouro e Diamante, com suas regras de acesso e benefícios. |
-| **Exercicio** | Abstrata | Base dos exercícios. Define `Descrever()`. |
-| **Aerobico / Musculacao** | Concretas | Exercícios aeróbicos (duração, intensidade) e de musculação (séries, repetições, carga). |
-| **Treino** | Concreta | Conjunto de exercícios montado por um instrutor para um membro. |
-| **AvaliacaoFisica** | Concreta | Registro de data, peso e medidas; base da consulta de evolução. |
-| **Pagamento** | Concreta | Situação financeira da mensalidade (valor, vencimento, pago/pendente). |
+| :--- | :--- | :--- |
+| **Usuario** | Abstrata | Reúne `Nome`, `Email` e `_senhaHash` (SHA-256), validação de credenciais (`DefinirSenha()`, `Autenticar()`) e método virtual `Descrever()`. |
+| **Membro** | Herda de `Usuario` | Representa o aluno. Possui `Matricula`, `PlanoAtivo`, `Trancado` e `_mesesFidelidade`; contrata, renova, tranca e cancela plano, paga mensalidade e expõe pagamentos, treinos e avaliações. |
+| **Instrutor** | Herda de `Usuario` | Monta treinos com exercícios (`MontarTreino()`) e registra avaliações físicas (`RegistrarAvaliacao()`) para membros. |
+| **Plano** | Abstrata | Define `Nome`, `DuracaoMeses`, `DescontoFidelidade()` e os métodos abstratos `CalcularMensalidade(mesesFidelidade)` e `PermiteTrancamento()`. |
+| **PlanoMensal / PlanoTrimestral / PlanoAnual** | Concretas | Implementam o cálculo de mensalidade (com desconto por duração e fidelidade) e a permissão de trancamento de cada modalidade. |
+| **Exercicio** | Abstrata | Encapsula `_nome` e define o método abstrato `Descrever()`. |
+| **Aerobico / Musculacao** | Concretas | Exercícios aeróbicos (`Minutos`) e de musculação (`Series`, `Repeticoes`, `CargaKg`), com sua própria descrição. |
+| **Treino** | Concreta | Conjunto de exercícios montado por um instrutor, com data de criação e lista somente leitura (`IReadOnlyList<Exercicio>`). |
+| **AvaliacaoFisica** | Concreta | Registra data, peso (`PesoKg`), medidas (`CinturaCm`, `BracoCm`) e o instrutor responsável. |
+| **Pagamento** | Concreta | Representa a fatura/mensalidade com valor, vencimento e estado `Pago` alterado apenas por `MarcarComoPago()`. |
+| **NexusFitSystem** | Concreta | Gerencia a lista de usuários em memória, autenticação, cadastro sem duplicidade e busca por matrícula sem uso de LINQ. |
+| **RegraNegocioException** | Herda de `Exception` | Exceção própria do domínio lançada em violações de regra de negócio e validações. |
+
+---
 
 ## 3. Relacionamentos
 
-- **Herança:** `Membro` e `Funcionario` herdam de `Usuario`; `Instrutor` herda de `Funcionario`; `PlanoMensal`, `PlanoTrimestral` e `PlanoAnual` herdam de `Plano`; `Aerobico` e `Musculacao` herdam de `Exercicio`.
-- **Associação:** o `Membro` possui **no máximo um** `Plano` ativo, um histórico de `Pagamento`, vários `Treino` e várias `AvaliacaoFisica`.
-- **Composição:** o `Treino` é composto por uma lista de `Exercicio`.
-- **Autoria:** o `Instrutor` monta os `Treino` e registra as `AvaliacaoFisica`.
+* **Herança:** `Membro` e `Instrutor` herdam de `Usuario`; `PlanoMensal`, `PlanoTrimestral` e `PlanoAnual` herdam de `Plano`; `Aerobico` e `Musculacao` herdam de `Exercicio`; `RegraNegocioException` herda de `Exception`.
+* **Associação:** o `Membro` possui **no máximo um** `Plano` ativo (`0..1`), histórico de `Pagamento`, lista de `Treino` e lista de `AvaliacaoFisica`; o `NexusFitSystem` gerencia os `Usuario`.
+* **Composição:** o `Treino` mantém a sua coleção privada de `Exercicio` e expõe-na como `IReadOnlyList<Exercicio>`.
+* **Autoria:** o `Instrutor` monta os `Treino` e registra as `AvaliacaoFisica`.
+
+---
 
 ## 4. Pilares de POO no Projeto
 
 | Pilar | Onde aparece |
-|---|---|
+| :--- | :--- |
 | **Abstração** | Classes abstratas `Usuario`, `Plano` e `Exercicio`. |
-| **Encapsulamento** | CPF, senha e status são privados e acessados por propriedades/métodos com validação. |
-| **Herança** | Hierarquias `Usuario`, `Plano` e `Exercicio`. |
-| **Polimorfismo** | `CalcularMensalidade()` e `PermiteTrancamento()` em cada plano; `Descrever()` em cada exercício. |
+| **Encapsulamento** | Campos privados (`_nome`, `_email`, `_senhaHash`, `_mesesFidelidade`, `_pagamentos`, `_treinos`, `_avaliacoes`, `_exercicios`, `_usuarios`), `private set`, `IReadOnlyList` e métodos `internal`. |
+| **Herança** | Hierarquias `Usuario`, `Plano`, `Exercicio` e `RegraNegocioException : Exception`. |
+| **Polimorfismo** | `CalcularMensalidade(int)` e `PermiteTrancamento()` em `Plano`; `Descrever()` em `Exercicio` e `Usuario`, além da opção `2` do menu (`DemonstrarPilares()`). |
+
+---
 
 # Requisitos do Sistema
 
 ## Requisitos Funcionais (RF)
 
 | Código | Requisito | Descrição |
-|---|---|---|
-| RF01 | Cadastro de usuários e perfis | Cadastrar **membros e instrutores/funcionários**, coletando nome, e-mail, CPF, senha e (para membros) número de matrícula. |
-| RF02 | Autenticação por perfil | Validar credenciais (e-mail/CPF e senha) e direcionar o usuário ao painel correspondente (Membro ou Funcionário/Instrutor). |
-| RF03 | Gestão de planos | Gerenciar planos **Mensal, Trimestral e Anual**, cada um com seu cálculo de mensalidade e regra de trancamento, combinados às categorias Prata, Ouro e Diamante. |
-| RF04 | Contratação e renovação de plano | O membro escolhe o plano na adesão e pode **renová-lo**, alterá-lo, trancá-lo (se permitido) ou cancelá-lo. Respeita a regra de um plano ativo por vez. |
-| RF05 | Painel e operações do funcionário | Consultar dados cadastrais dos membros, verificar pendências (ativo/inativo), efetuar cobranças e cancelar matrículas. |
-| RF06 | Consulta de pagamentos e status | O membro consulta seu histórico de pagamentos e o estado atual da matrícula. |
-| RF07 | Montagem de treinos | O **instrutor** monta e atualiza treinos compostos por exercícios, disponíveis para visualização pelo membro. |
-| RF08 | Exercícios | Suporte a exercícios **aeróbicos** (duração, intensidade) e de **musculação** (séries, repetições, carga). |
-| RF09 | Avaliação física | O instrutor registra avaliações físicas com **data, peso e medidas**. |
-| RF10 | Consulta da evolução | O membro (e o instrutor) consulta a evolução física comparando as avaliações ao longo do tempo. |
+| :--- | :--- | :--- |
+| **RF01** | Cadastro de utilizadores | Cadastrar **membros e instrutores**, coletando nome, e-mail, palavra-passe e (para membros) matrícula, impedindo duplicidade de e-mail ou matrícula. |
+| **RF02** | Autenticação por perfil | Validar credenciais (e-mail e palavra-passe com hash SHA-256) e direcionar o utilizador ao painel de **Membro** ou **Instrutor**. |
+| **RF03** | Gestão de planos | Gerir planos **Mensal, Trimestral e Anual**, cada um com `CalcularMensalidade(mesesFidelidade)` e `PermiteTrancamento()`. |
+| **RF04** | Contratação e renovação de plano | O membro contrata plano (um ativo por vez), renova (acumulando fidelidade e gerando nova fatura), tranca (se permitido e sem pendência) ou cancela. |
+| **RF05** | Operações do instrutor | Cadastrar membros e instrutores, listar membros, montar treinos e registar/consultar avaliações físicas. |
+| **RF06** | Consulta de pagamentos e situação | O membro consulta o histórico de pagamentos (vencimento, valor, pago/pendente) e a situação atual (`Sem plano`, `Trancado`, `Pendente de pagamento` ou `Ativo`). |
+| **RF07** | Montagem de treinos | O **instrutor** monta treinos com pelo menos um exercício, disponíveis para consulta pelo membro. |
+| **RF08** | Exercícios | Suporte a exercícios **aeróbicos** (`Minutos`) e de **musculação** (`Series`, `Repeticoes`, `CargaKg`). |
+| **RF09** | Avaliação física | O instrutor regista avaliações físicas com **data, peso (`PesoKg`) e medidas (`CinturaCm`, `BracoCm`)**. |
+| **RF10** | Consulta da evolução | O membro e o instrutor consultam o histórico de avaliações físicas do membro ao longo do tempo. |
 
 ## Requisitos Não Funcionais (RNF)
 
 | Código | Requisito | Descrição |
-|---|---|---|
-| RNF01 | Aplicação de POO | Código estruturado nos quatro pilares: **Abstração, Encapsulamento, Herança e Polimorfismo**. |
-| RNF02 | Linguagem e plataforma | Desenvolvido em **C#** no ecossistema **.NET**, com tipagem estática e segurança de compilação. |
-| RNF03 | Encapsulamento de dados | Atributos sensíveis (senha, CPF, status financeiro/de matrícula) são `private`/`protected`, acessados apenas por propriedades ou métodos validadores. A **senha nunca é exibida** (nem a funcionários) e deve ser armazenada como **hash**. |
-| RNF04 | Tratamento de erros | Exceções e entradas inválidas (campos vazios, dados incorretos, falha de autenticação) são tratadas sem interromper abruptamente a execução. |
-| RNF05 | Padrões de código | Boas práticas de Clean Code: nomes descritivos, organização modular por arquivos e namespaces. |
-| RNF06 | Versionamento | Todo o desenvolvimento versionado no GitHub, com histórico de commits e documentação atualizada. |
+| :--- | :--- | :--- |
+| **RNF01** | Aplicação de POO | Código estruturado nos quatro pilares: **Abstração, Encapsulamento, Herança e Polimorfismo**, incluindo demonstração interativa no menu da consola. |
+| **RNF02** | Linguagem e plataforma | Desenvolvido em **C#** no ecossistema **.NET**, com tipagem estática e segurança de compilação. |
+| **RNF03** | Encapsulamento de dados | Campos e coleções sensíveis são protegidos com `private`, `private set`, `IReadOnlyList` ou `internal`; a palavra-passe nunca é exibida e é armazenada como **hash SHA-256**. |
+| **RNF04** | Tratamento de erros | `RegraNegocioException`, `FormatException`, `EndOfStreamException` e `Exception` são tratadas sem encerrar abruptamente a execução. |
+| **RNF05** | Padrões de código | Código organizado em ficheiros e classes coesas, utilizando laços clássicos sem dependência de LINQ. |
+| **RNF06** | Versionamento | Projeto versionado no GitHub com código e documentação alinhados. |
