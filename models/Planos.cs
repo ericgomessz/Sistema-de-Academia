@@ -1,66 +1,86 @@
-using System;
+namespace NexusFit;
 
-namespace NexusFit.Models
+// ABSTRAÇÃO: Plano é uma classe abstrata. Não existe "plano genérico",
+// só Mensal, Trimestral ou Anual. Define o "contrato" que todos seguem.
+public abstract class Plano
 {
-    public abstract class Plano
+    protected const decimal ValorBase = 120m;
+
+    protected Plano(string nome, int duracaoMeses)
     {
-        protected Plano(CategoriaPlano categoria, int duracaoMeses, string descricaoDuracao)
-        {
-            if (duracaoMeses <= 0)
-                throw new RegraNegocioException("Duração do plano deve ser maior que zero.");
+        if (duracaoMeses <= 0)
+            throw new RegraNegocioException("Duração do plano deve ser maior que zero.");
 
-            Categoria = categoria;
-            DuracaoMeses = duracaoMeses;
-            DescricaoDuracao = descricaoDuracao;
-        }
-
-        public CategoriaPlano Categoria { get; }
-        public int DuracaoMeses { get; }
-        public string DescricaoDuracao { get; }
-
-        public abstract decimal CalcularMensalidade(int mesesFidelidade);
-        public abstract bool PermiteTrancamento();
+        Nome = nome;
+        DuracaoMeses = duracaoMeses;
     }
 
-    public class PlanoMensal : Plano
+    public string Nome { get; }
+    public int DuracaoMeses { get; }
+
+    // Cada plano calcula do seu jeito (POLIMORFISMO).
+    public abstract decimal CalcularMensalidade(int mesesFidelidade);
+    public abstract bool PermiteTrancamento();
+
+    // 3% de desconto por ano de fidelidade, limitado a 15%.
+    protected static decimal DescontoFidelidade(int meses)
     {
-        public PlanoMensal(CategoriaPlano categoria) : base(categoria, 1, "Mensal") { }
-
-        public override decimal CalcularMensalidade(int mesesFidelidade)
-        {
-            decimal baseValor = RegrasNegocioConfig.ObterValorBaseCategoria(Categoria);
-            decimal descFidelidade = RegrasNegocioConfig.CalcularDescontoFidelidade(mesesFidelidade);
-            return Math.Round(baseValor * (1m - descFidelidade), 2);
-        }
-
-        public override bool PermiteTrancamento() => false;
+        return Math.Min(meses / 12 * 0.03m, 0.15m);
     }
 
-    public class PlanoTrimestral : Plano
+    public virtual string Descrever()
     {
-        public PlanoTrimestral(CategoriaPlano categoria) : base(categoria, 3, "Trimestral") { }
+        return $"Plano {Nome} (R$ {CalcularMensalidade(0):F2}/mês)";
+    }
+}
 
-        public override decimal CalcularMensalidade(int mesesFidelidade)
-        {
-            decimal baseValor = RegrasNegocioConfig.ObterValorBaseCategoria(Categoria);
-            decimal descFidelidade = RegrasNegocioConfig.CalcularDescontoFidelidade(mesesFidelidade);
-            return Math.Round(baseValor * (1m - RegrasNegocioConfig.DescontoTrimestral) * (1m - descFidelidade), 2);
-        }
+// HERANÇA: PlanoMensal, PlanoTrimestral e PlanoAnual herdam de Plano.
+public class PlanoMensal : Plano
+{
+    public PlanoMensal() : base("Mensal", 1) { }
 
-        public override bool PermiteTrancamento() => true;
+    public override decimal CalcularMensalidade(int mesesFidelidade) =>
+        Math.Round(ValorBase * (1 - DescontoFidelidade(mesesFidelidade)), 2);
+
+    public override bool PermiteTrancamento() => false;
+}
+
+public class PlanoTrimestral : Plano
+{
+    public PlanoTrimestral() : base("Trimestral", 3) { }
+
+    public override decimal CalcularMensalidade(int mesesFidelidade) =>
+        Math.Round(ValorBase * 0.90m * (1 - DescontoFidelidade(mesesFidelidade)), 2);
+
+    public override bool PermiteTrancamento() => true;
+}
+
+public class PlanoAnual : Plano
+{
+    public PlanoAnual() : base("Anual", 12) { }
+
+    public override decimal CalcularMensalidade(int mesesFidelidade) =>
+        Math.Round(ValorBase * 0.80m * (1 - DescontoFidelidade(mesesFidelidade)), 2);
+
+    public override bool PermiteTrancamento() => true;
+}
+
+// ENCAPSULAMENTO: "Pago" só pode ser alterado por dentro da classe
+// (private set), nunca diretamente de fora.
+public class Pagamento
+{
+    public Pagamento(decimal valor, DateTime vencimento)
+    {
+        if (valor <= 0)
+            throw new RegraNegocioException("Valor do pagamento deve ser maior que zero.");
+
+        Valor = valor;
+        Vencimento = vencimento;
     }
 
-    public class PlanoAnual : Plano
-    {
-        public PlanoAnual(CategoriaPlano categoria) : base(categoria, 12, "Anual") { }
+    public decimal Valor { get; }
+    public DateTime Vencimento { get; }
+    public bool Pago { get; private set; }
 
-        public override decimal CalcularMensalidade(int mesesFidelidade)
-        {
-            decimal baseValor = RegrasNegocioConfig.ObterValorBaseCategoria(Categoria);
-            decimal descFidelidade = RegrasNegocioConfig.CalcularDescontoFidelidade(mesesFidelidade);
-            return Math.Round(baseValor * (1m - RegrasNegocioConfig.DescontoAnual) * (1m - descFidelidade), 2);
-        }
-
-        public override bool PermiteTrancamento() => true;
-    }
+    public void MarcarComoPago() => Pago = true;
 }
