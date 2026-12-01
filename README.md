@@ -38,3 +38,6 @@ Crie a pasta SistemaAcademia e salve os arquivos conforme a árvore mostrada aci
 Abra o terminal na pasta SistemaAcademia e execute:
 
 dotnet run
+
+Instrutor:E-mail: instrutor@nexusfit.comSenha: treino123  
+Membro:E-mail: lucas@email.comSenha: aluno123
