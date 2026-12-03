@@ -10,6 +10,14 @@ Neste projeto iremos desenvolver um sistemas para usuários de uma academia, con
 * Gustavo de Aguilar
 * Jefferson Marlon
 
+Eric Gomes: Estruturou a arquitetura em camadas (Models, Services, Exceptions e Program.cs), implementou os modelos de usuário e gestão (Usuario, Membro, Instrutor e AcademiaService) e montou o menu interativo.
+
+Eduardo Antunes: Implementou a hierarquia de planos e regras financeiras (Plano, PlanoMensal, PlanoTrimestral, PlanoAnual e Pagamento), incluindo cálculo polimórfico de mensalidade com fidelidade, trancamento e baixa de faturas.
+
+Gustavo de Aguilar: Desenvolveu a hierarquia de exercícios, fichas de treino e avaliações físicas (Exercicio, Musculacao, Aerobico, Treino e AvaliacaoFisica), cobrindo registro e consulta de evolução.
+
+Jefferson Marlon: Implementou a exceção de domínio (AcademiaException), validações de entrada e regras de negócio no try/catch, e cuidou da documentação (README.md, PDF com diagrama UML) e limpeza do repositório GitHub.
+
 ## Professor
      
 * Jardell Fillipe da Silva           
